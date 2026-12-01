@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "845e0352-b1fe-4e31-b576-e7b204f613e7",
+  "path": "code-tests-audit",
+  "path_key": "code-tests-audit",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "local",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}
