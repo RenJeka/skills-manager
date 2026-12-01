@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "0edc38d6-93b0-49f1-8b87-8820d5752e49",
+  "path": "code-naming-audit",
+  "path_key": "code-naming-audit",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "local",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}
