@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "5c6d0acb-155b-4693-8cb9-45aa8770404e",
+  "path": "repo-docs-audit",
+  "path_key": "repo-docs-audit",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "local",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}
