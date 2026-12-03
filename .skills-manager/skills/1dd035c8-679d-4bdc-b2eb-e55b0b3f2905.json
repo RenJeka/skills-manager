@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "1dd035c8-679d-4bdc-b2eb-e55b0b3f2905",
+  "path": "book-chapters-import",
+  "path_key": "book-chapters-import",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "local",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}
