@@ -498,6 +498,36 @@ def _join_blocks(blocks: list[str]) -> str:
     return "\n\n".join(out)
 
 
+_IMG_BLOCK = re.compile(r"^!\[\]\(([^)]+)\)$")
+
+
+def _caption_of(block: str) -> str | None:
+    """«*Figure 4-1. Назва*» → «Figure 4-1. Назва»; інший абзац — None."""
+    if not (block.startswith("*") and block.endswith("*") and len(block) > 2):
+        return None
+    text = _clean_ws(block.strip("*"))
+    return text if CAPTION.match(text) else None
+
+
+def _alt_captions(blocks: list[str]) -> list[str]:
+    """Підпис рисунка — ще й в опис картинки: `![Figure 4-1. …](…)`. Застосунок
+    показує його над відкритою картинкою (T-49). Підпис шукається під рисунком,
+    інакше над ним (PDF), якщо той не належить попередньому рисунку. Курсивний
+    рядок лишається — його видно на ПК."""
+    out = list(blocks)
+    for i, b in enumerate(blocks):
+        m = _IMG_BLOCK.match(b)
+        if not m:
+            continue
+        cap = _caption_of(blocks[i + 1]) if i + 1 < len(blocks) else None
+        if cap is None and i > 0 and not (i > 1 and _IMG_BLOCK.match(blocks[i - 2])):
+            cap = _caption_of(blocks[i - 1])
+        if cap:
+            # «[» і «]» в описі ламають посилання — круглі дужки замість них
+            out[i] = f"![{cap.replace('[', '(').replace(']', ')')}]({m.group(1)})"
+    return out
+
+
 def _norm_title(s: str) -> str:
     s = re.sub(r"^(chapter|глава|розділ|part|частина|appendix|додаток)\s+\S+", "", s.strip(), flags=re.I)
     return re.sub(r"[\W\d_]+", "", s.lower())
@@ -1095,7 +1125,7 @@ def cmd_split(src, out: Path, kinds: set[str], only: set[int] | None):
             return f"![]({links[k]})" if k in links else ""
 
         body = [re.sub(r"\x00IMG(\d+)\x00", img, b) for b in blocks]
-        md = f"# {heading}\n\n" + _join_blocks([b for b in body if b.strip()]) + "\n"
+        md = f"# {heading}\n\n" + _join_blocks(_alt_captions([b for b in body if b.strip()])) + "\n"
         (out / f"{stem}.md").write_text(md, encoding="utf-8")
         words = count_words(md)
         report.append({"seq": e.seq, "kind": e.kind, "file": f"{stem}.md", "words": words,
