@@ -28,6 +28,10 @@ from pathlib import Path
 from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 
+# Версія скіла: пишеться в README.md архіву, застосунок порівнює її зі своєю копією скіла.
+# Змінив формат файлів глав чи рисунків — підніми (1.0.0 → 1.1.0); лише виправлення — третю цифру.
+VERSION = "1.0.0"
+
 # Формати, які приймає застосунок «Картинки до аудіо».
 APP_IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp"}
 # Менше за це з обох боків — значок (порада, увага), не рисунок.
@@ -1132,7 +1136,7 @@ def cmd_split(src, out: Path, kinds: set[str], only: set[int] | None):
                        "images": n_img, "image_dir": f"images/{img_dir}" if n_img else "",
                        "detailed_min": round(words * DETAILED_RATIO / TTS_WORDS_PER_MIN)})
 
-    lines = [f"# {book.title}", "", "Розбито скілом book-chapters-import. «≈ хв» — переказ «Детальний» (30 % слів, 120 слів/хв).", "",
+    lines = [f"# {book.title}", "", f"Розбито скілом book-chapters-import {VERSION}. «≈ хв» — переказ «Детальний» (30 % слів, 120 слів/хв).", "",
              "| # | Тип | Файл | Слів | Рисунків | ≈ хв |", "|---|---|---|---|---|---|"]
     for r in report:
         lines.append(f"| {r['seq']} | {r['kind']} | {r['file']} | {r['words']} | {r['images']} | {r['detailed_min']} |")
@@ -1209,7 +1213,8 @@ def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    ap.add_argument("--version", action="version", version=f"book-chapters-import {VERSION}")
+    sub =ap.add_subparsers(dest="cmd", required=True)
     pl = sub.add_parser("list")
     pl.add_argument("book", type=Path)
     pl.add_argument("--json", action="store_true")
