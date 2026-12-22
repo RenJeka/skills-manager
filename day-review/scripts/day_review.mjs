@@ -4,7 +4,8 @@
 //   node day_review.mjs --since 2026-11-09 --until 2026-11-11 [--project <шлях>|all] [--max 30]
 // --project: тека проєкту (за замовчуванням — поточна); "all" — усі проєкти.
 // Вивід: по кожній сесії — id, проміжок, проєкт, кількість повідомлень, запити користувача,
-// ключові відповіді агента (MR, закриття сесії, підсумки). Лише читання.
+// ключові відповіді агента (MR, закриття сесії, підсумки), тікет YouTrack сесії (рядок
+// «YouTrack: AP-NNN» чи «YouTrack: без тікета YouTrack» у відповідях агента). Лише читання.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
@@ -47,13 +48,21 @@ const NOISE = [/^Base directory for this skill/, /^\[Image/, /^This session is b
   /^Caveat:/, /^\[\{/, /^\[Request interrupted/, /^<task-notification/];
 const KEY_ASSISTANT = /MR !?\d+|merge request|Сесію закрито|Закрив сесію|закомічено|запушено|Конфлікт|Готово|Зроблено/i;
 const clean = t => (t || '').replace(/<([a-z-]+)[^>]*>[\s\S]*?<\/\1>/gi, '').replace(/\s+/g, ' ').trim();
+const YT_RE = /YouTrack:\s*(AP-\d+|без тікета YouTrack)/gi;
 const inPeriod = ts => ts.slice(0, 10) >= since && ts.slice(0, 10) <= until;
 
 const sorted = mine.sort((a, b) => a.first_message_at.localeCompare(b.first_message_at));
 for (const s of sorted) {
   const tree = JSON.parse(run(['tree', s.session_id, '--json']));
-  const user = [], key = [];
+  const user = [], key = [], yt = [];
   const walk = n => {
+    // Тікет шукаємо по всій сесії, а не лише в періоді: його фіксують на старті, сесія може тягтися кілька днів.
+    if (n.message_type !== 'user' && n.full_content) {
+      for (const m of String(n.full_content).matchAll(YT_RE)) {
+        const v = /^AP-/i.test(m[1]) ? m[1].toUpperCase() : 'без тікета YouTrack';
+        if (yt[yt.length - 1] !== v) yt.push(v);
+      }
+    }
     if (n.timestamp && inPeriod(n.timestamp) && !n.is_tool_noise) {
       const t = clean(n.full_content);
       if (t.length > 15 && !NOISE.some(r => r.test(t)) && !t.startsWith('[Tool:')) {
@@ -67,6 +76,7 @@ for (const s of sorted) {
   (tree.tree || []).forEach(walk);
   console.log(`\n=== ${s.session_id}`);
   console.log(`проміжок: ${s.first_message_at.slice(0, 16)} → ${s.last_message_at.slice(0, 16)} · повідомлень: ${s.message_count} · тека: ${dirOf(s)}`);
+  console.log(`-- YouTrack: ${yt.length ? [...new Set(yt)].join(', ') : 'не зафіксовано'}`);
   console.log('-- запити користувача:');
   user.slice(0, maxPerSession).forEach(l => console.log('  U ' + l));
   if (user.length > maxPerSession) console.log(`  … ще ${user.length - maxPerSession}`);
